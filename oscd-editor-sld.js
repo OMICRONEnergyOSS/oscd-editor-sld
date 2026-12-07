@@ -68754,6 +68754,7 @@ const defaultSldNsPrefix = 'eosld';
 const xmlnsNs = 'http://www.w3.org/2000/xmlns/';
 const svgNs = 'http://www.w3.org/2000/svg';
 const xlinkNs = 'http://www.w3.org/1999/xlink';
+const sclNs = 'http://www.iec.ch/61850/2003/SCL';
 /**
  * Reads the prefix a document uses for the SLD-layout namespace ({@link sldNs}),
  * falling back to {@link defaultSldNsPrefix} when the document declares none.
@@ -78600,8 +78601,17 @@ function shiftTextEdits(element, dx, dy, nsp) {
     });
 }
 function shiftDescendantEdits(element, dx, dy, nsp) {
-    return Array.from(element.querySelectorAll('Bay, ConductingEquipment, PowerTransformer, Vertex'))
-        .concat(iedReferences(element))
+    const sclElements = Array.from(element.getElementsByTagNameNS(sclNs, '*'));
+    const vertexElements = Array.from(element.getElementsByTagNameNS(sldNs, 'Vertex'));
+    const iedReferenceElements = iedReferences(element);
+    const descendants = [
+        ...sclElements,
+        ...vertexElements,
+        ...iedReferenceElements,
+    ];
+    return descendants
+        .filter(descendant => getSLDAttributes(descendant, 'x') !== null &&
+        getSLDAttributes(descendant, 'y') !== null)
         .map((descendant) => {
         const { pos: [descX, descY], label: [descLX, descLY], } = attributes$1(descendant);
         const newAttributes = {
