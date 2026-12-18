@@ -78591,6 +78591,103 @@ const sldThemeStyles = i$7 `
   }
 `;
 
+const DRAG_THRESHOLD_PX = 4;
+/** True when `path` runs through a substation canvas, where drops are accepted. */
+function isInSldCanvas(path) {
+    return path.some(node => node instanceof SVGSVGElement && node.id === 'sld');
+}
+function clickAt(target, source) {
+    target.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        view: window,
+        button: 0,
+        clientX: source.clientX,
+        clientY: source.clientY,
+        screenX: source.screenX,
+        screenY: source.screenY,
+        shiftKey: source.shiftKey,
+        ctrlKey: source.ctrlKey,
+        altKey: source.altKey,
+        metaKey: source.metaKey,
+    }));
+}
+/** The browser's own click after a drag would re-trigger a start or commit handler. */
+function swallowNextClick() {
+    const swallow = (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+    };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+}
+/**
+ * Lets press-drag-release stand in for click-move-click by replaying the two
+ * clicks the gesture needs: the first once the mouse has moved past a small
+ * threshold (on the pressed element), the second on release (on whatever is
+ * under the cursor). Existing click handlers do all the work, so a plain click
+ * and click-move-click keep working unchanged.
+ *
+ * Mouse events only: touch emits none while scrolling or panning, so the
+ * browser keeps those gestures.
+ */
+class DragToClickController {
+    constructor(host, options) {
+        this.host = host;
+        this.options = options;
+        this.onDown = (event) => {
+            if (event.button !== 0 || !this.options.canStart(event)) {
+                return;
+            }
+            this.end();
+            this.press = { event, target: event.composedPath()[0], dragging: false };
+            window.addEventListener('mousemove', this.onMove);
+            window.addEventListener('mouseup', this.onUp);
+            window.addEventListener('selectstart', this.preventSelection);
+        };
+        this.onMove = (event) => {
+            const { press } = this;
+            if (!press || press.dragging) {
+                return;
+            }
+            const { clientX, clientY } = press.event;
+            if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < DRAG_THRESHOLD_PX) {
+                return;
+            }
+            press.dragging = true;
+            clickAt(press.target, press.event);
+        };
+        this.onUp = (event) => {
+            const dragged = this.press?.dragging;
+            this.end();
+            if (!dragged) {
+                return;
+            }
+            const path = event.composedPath();
+            if (this.options.isActive() && isInSldCanvas(path)) {
+                clickAt(path[0], event);
+            }
+            swallowNextClick();
+        };
+        this.preventSelection = (event) => event.preventDefault();
+        this.end = () => {
+            this.press = undefined;
+            window.removeEventListener('mousemove', this.onMove);
+            window.removeEventListener('mouseup', this.onUp);
+            window.removeEventListener('selectstart', this.preventSelection);
+        };
+        host.addController(this);
+    }
+    hostConnected() {
+        this.host.addEventListener('mousedown', this.onDown);
+    }
+    hostDisconnected() {
+        this.host.removeEventListener('mousedown', this.onDown);
+        this.end();
+    }
+}
+
 // SLD theme tokens the artifacts consume via `style="…: var(--oscd-sld-…)"`.
 // The export is monochrome by spec, so every token is pinned to black ink on a
 // white surface (overriding the live theme) — the diagram markup keeps its
@@ -78691,6 +78788,13 @@ const mouseCoordinateProperties = [
 class SldSubstationViewer extends ScopedElementsMixin(i$4) {
     constructor() {
         super(...arguments);
+        // Drag-and-drop for placing, moving, resizing and connecting.
+        this.dragToClick = new DragToClickController(this, {
+            canStart: event => isMode(this.interaction, 'idle') &&
+                !this.disabled &&
+                event.composedPath().includes(this.sld),
+            isActive: () => !isMode(this.interaction, 'idle', 'locked'),
+        });
         this.docVersion = -1;
         this.gridSize = 32;
         this.interaction = { mode: 'locked' };
@@ -88807,6 +88911,14 @@ function transformerIconName({ windings, kind }) {
 class SldToolbar extends ScopedElementsMixin(i$4) {
     constructor() {
         super(...arguments);
+        // Dragging an add-FAB onto the canvas places the element where it is dropped.
+        this.dragToClick = new DragToClickController(this, {
+            canStart: event => !this.inAction &&
+                event
+                    .composedPath()
+                    .some(node => node instanceof Element && node.hasAttribute('data-places')),
+            isActive: () => this.inAction,
+        });
         this.docVersion = -1;
         this.templateElements = {};
         this.inAction = false;
@@ -88876,6 +88988,7 @@ class SldToolbar extends ScopedElementsMixin(i$4) {
           size="small"
           aria-label="Add ${eqType}"
           title="Add ${eqType}"
+          data-places
           @click=${() => {
             const element = this.templateElements.ConductingEquipment.cloneNode();
             element.setAttribute('type', eqType);
@@ -88896,11 +89009,13 @@ class SldToolbar extends ScopedElementsMixin(i$4) {
         }}
         aria-label="Add Bus Bar"
         title="Add Bus Bar"
+        data-places
         ><oscd-icon slot="icon">horizontal_rule</oscd-icon> </oscd-fab
       ><oscd-fab
         size="small"
         aria-label="Add Bay"
         title="Add Bay"
+        data-places
         @click=${() => {
             const element = this.templateElements.Bay.cloneNode();
             this.startPlacing(element);
@@ -88918,6 +89033,7 @@ class SldToolbar extends ScopedElementsMixin(i$4) {
       size="small"
       aria-label="Add VoltageLevel"
       title="Add VoltageLevel"
+      data-places
       @click=${() => {
             const element = this.templateElements.VoltageLevel.cloneNode();
             this.startPlacing(element);
@@ -88966,6 +89082,7 @@ class SldToolbar extends ScopedElementsMixin(i$4) {
           size="small"
           aria-label="Add ${config.label}"
           title="Add ${config.label}"
+          data-places
           @click=${() => {
             const element = this.createTransformerElement(config);
             this.startPlacing(element);

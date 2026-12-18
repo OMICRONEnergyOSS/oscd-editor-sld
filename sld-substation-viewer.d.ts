@@ -1,4 +1,5 @@
 import { nothing, LitElement, PropertyValues, SVGTemplateResult } from 'lit';
+import { DragToClickController } from './DragToClickController.js';
 import type { Point } from './foundations/geometry.js';
 import type { InteractionState } from './foundations/interaction-mode.js';
 import type { StartConnectDetail } from './foundations/events.js';
@@ -7,6 +8,7 @@ declare const SldSubstationViewer_base: typeof LitElement & import("@open-wc/ded
 /** An editor [[`plugin`]] for editing the `Substation` section. */
 export declare class SldSubstationViewer extends SldSubstationViewer_base {
     static scopedElements: {};
+    protected dragToClick: DragToClickController;
     doc: XMLDocument;
     substation: Element;
     docVersion: number;
