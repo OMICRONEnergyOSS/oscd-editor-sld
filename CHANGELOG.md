@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/compare/oscd-editor-sld-v1.1.0...oscd-editor-sld-v1.2.0) (2026-12-18)
+
+
+### Features
+
+* add drag and drop support ([8b40584](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/commit/8b405844d1753481c086d7ea082399b19ac8f2a3))
+* add tests for updated shiftDescendantEdit ([15cc2a9](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/commit/15cc2a92e0d9b308225c9d6669b37b5bbd9903b3))
+* update shiftDescendantEdits to use sclNs elements ([adf89a5](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/commit/adf89a5b0f5c7f052d6c01dbdef7446ae93f23fb))
+
+
+### Bug Fixes
+
+* updated oscd-tooling to fix windows cmd/npm issue ([de85d16](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/commit/de85d16d37fe600fd79d2236235a153f11f46f49))
+
 ## [1.1.0](https://github.com/OMICRONEnergyOSS/oscd-editor-sld/compare/oscd-editor-sld-v1.0.0...oscd-editor-sld-v1.1.0) (2026-11-26)
 
 
