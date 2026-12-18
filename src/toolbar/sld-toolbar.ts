@@ -19,7 +19,7 @@ import { setSLDAttributes } from '../foundations/sld-attributes.js';
 import { newStartInteractionEvent } from '../foundations/events.js';
 import { sldThemeStyles } from '../theme.js';
 import { sldPrefix } from '../foundations.js';
-import { DragToClickController } from '../drag-to-click.js';
+import { DragToClickController } from '../DragToClickController.js';
 
 import { SldIedImporter } from './sld-ied-importer.js';
 import { SldIedMenu } from './sld-ied-menu.js';

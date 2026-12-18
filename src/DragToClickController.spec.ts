@@ -1,7 +1,7 @@
 import { fixture, expect } from '@open-wc/testing';
 import { html, LitElement } from 'lit';
 
-import { DragToClickController, isInSldCanvas } from './drag-to-click.js';
+import { DragToClickController, isInSldCanvas } from './DragToClickController.js';
 
 let active = false;
 let canStart = true;
@@ -32,7 +32,7 @@ function mouse(type: string, target: EventTarget, x: number, y: number) {
   );
 }
 
-describe('drag-to-click', () => {
+describe('DragToClickController', () => {
   let host: DragHost;
   let start: HTMLElement;
   let target: Element;

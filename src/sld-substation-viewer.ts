@@ -53,7 +53,7 @@ import {
   getSLDAttributes,
 } from './foundations/sld-attributes.js';
 import { sldThemeStyles } from './theme.js';
-import { DragToClickController } from './drag-to-click.js';
+import { DragToClickController } from './DragToClickController.js';
 import { singleTerminal } from './foundations/equipment.js';
 import {
   iedReferences,
